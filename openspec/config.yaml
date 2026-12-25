@@ -1,0 +1,14 @@
+schema: spec-driven
+context: |
+  Nota 是面向个人的中文 AI 便签项目。优先交付 Web、Node.js 后端和一个可选择工具的 Agent。
+  首期文字输入，Free 按账号每天十次。真实工具结果、数据归属和重试去重是验收重点。
+  以中文撰写，保留 OpenSpec 英文结构标记。参考根目录 AGENTS.md。
+rules:
+  proposal:
+    - 区分题面必交、项目选择、加分项和明确排除的能力，标出证据与依赖。
+  specs:
+    - 使用稳定需求编号和 MUST 或 SHALL，场景包含 WHEN 和 THEN，覆盖失败与重试。
+  design:
+    - 记录权限边界、失败恢复、关键取舍和待定问题，区分方案和已实现状态。
+  tasks:
+    - 使用编号复选项，关联需求编号和可验证结果。取得证据后才勾选。

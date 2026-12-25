@@ -1,0 +1,28 @@
+# Local settings and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.DS_Store
+.idea/
+.vscode/
+
+# Local builds, tests and diagnostics
+node_modules/
+.pnpm-store/
+dist/
+build/
+coverage/
+playwright-report/
+test-results/
+.expo/
+*.log
+
+# Private captures, model traces and database files
+.local/
+recordings/
+uploads/
+traces/
+pgdata/
+*.dump
