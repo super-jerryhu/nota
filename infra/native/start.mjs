@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { parseEnv } from 'node:util'
 import { validateLocal } from '../local.mjs'
+import { migrate } from './migrations.mjs'
 
 process.umask(0o077)
 const mode = process.argv[2]
@@ -142,6 +143,7 @@ function stop(code) {
 }
 process.on('SIGINT', () => stop(0))
 process.on('SIGTERM', () => stop(0))
+if (process.send) process.on('disconnect', () => stop(0))
 
 try {
   child = startAuth()
@@ -153,9 +155,7 @@ try {
     if (i >= 150) throw Error('Auth failed to become ready.')
     await sleep(200)
   }
-  if (!sql("select to_regclass('nota.runs');")) {
-    sql(readFileSync(join(root, 'supabase/migrations/20261225000100_nota.sql'), 'utf8'))
-  }
+  migrate(sql, file => readFileSync(join(root, 'supabase/migrations', file), 'utf8'))
   const app = secret('app')
   const key = secret('public', 'sb_publishable_')
   sql("alter role nota_app password '" + app + "';")
@@ -167,6 +167,7 @@ try {
   server = gateway(key).listen(port, host)
   await once(server, 'listening')
   writeFileSync(envFile, Object.entries(config).map(([k,v]) => k + '=' + v).join('\n') + '\n')
+  process.send?.('ready')
   console.log('Nota ' + mode + ' ready on ' + url + '. Ctrl+C stops this stack and retains data.')
 } catch (err) {
   console.error(err.message)
