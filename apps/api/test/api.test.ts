@@ -174,3 +174,86 @@ test('internal errors do not leak from model', async (t) => {
   assert.equal(res.json().id, requestId)
   assert.doesNotMatch(res.body, /PRIVATE/)
 })
+
+test('history is read-only and reports real scoped progress, never invented citations', async (t) => {
+  const source = {
+    requestId: randomUUID(),
+    createdAt: new Date().toISOString(),
+    excerpt: '张总报价两万元',
+  }
+  const note = {
+    ...payload,
+    mode: 'ask',
+    createdAt: source.createdAt,
+    status: 'processing',
+  } as const
+  let began!: () => void, resume!: () => void
+  const waiting = new Promise<void>((resolve) => {
+    began = resolve
+  })
+  const gate = new Promise<void>((resolve) => {
+    resume = resolve
+  })
+  let writes = 0
+  const app = setup(
+    {
+      submit: async () => ({ note, shouldRun: true }) as any,
+      get: async () => ({ note: { ...note } }) as any,
+      execute: async () => {
+        writes++
+        throw Error('no writes')
+      },
+      search: async (uid, id) => {
+        assert.equal(uid, user)
+        assert.equal(id, requestId)
+        began()
+        await gate
+        return [source]
+      },
+      complete: async (_, id, result, progress) =>
+        ({ id, result, progress }) as any,
+    },
+    async (input, execute) => {
+      assert.equal((await execute(todo)).ok, false)
+      const [match] = await input.searchHistory!({
+        keywords: ['张总'],
+        period: 'all',
+      })
+      return {
+        summary: '两万元',
+        sources: [
+          { ...match, excerpt: 'fake' },
+          { ...match, requestId: randomUUID() },
+        ],
+        pendingReminder: 'fake',
+        suggestions: ['fake'],
+      }
+    },
+  )
+  t.after(() => app.close())
+  const r = app
+    .inject({
+      method: 'POST',
+      url: '/api/notes',
+      payload: { ...payload, mode: 'ask' },
+      headers,
+    })
+    .then((response) => response.json())
+  await waiting
+  const status = await app.inject({ url: '/api/runs/' + requestId, headers })
+  resume()
+  assert.deepEqual(status.json().note.progress, [
+    { tool: 'search_history', state: 'running' },
+  ])
+  const data = await r
+  assert.equal(writes, 0)
+  assert.deepEqual(data.result, {
+    summary: '两万元',
+    sources: [source],
+    pendingReminder: null,
+    suggestions: [],
+  })
+  assert.deepEqual(data.progress, [
+    { tool: 'search_history', state: 'succeeded', count: 1 },
+  ])
+})
