@@ -32,8 +32,13 @@ export async function server(mode: LocalMode, agent?: RunAgent, web = false) {
   if (web) {
     // Build into a dedicated folder for this local instance, never interpolate secrets.
     const dir = join(root, 'apps/web', 'dist', mode)
+    const {
+      DEEPSEEK_API_KEY: _key,
+      DATABASE_URL: _database,
+      ...publicBuildEnv
+    } = process.env
     const env = {
-      ...process.env,
+      ...publicBuildEnv,
       VITE_SUPABASE_URL: cfg.SUPABASE_URL,
       VITE_SUPABASE_PUBLISHABLE_KEY: cfg.SUPABASE_PUBLISHABLE_KEY,
     }

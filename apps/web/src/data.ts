@@ -3,13 +3,13 @@ import type { ErrorBody, Feed, Note, Snapshot, SubmitInput } from '@nota/contrac
 export const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone
 
 export function api(token: string) {
-  async function call<T>(path: string, body?: object): Promise<T> {
+  async function call<T>(path: string, body?: object, signal?: AbortSignal): Promise<T> {
     const response = await fetch('/api/' + path, {
       method: body ? 'POST' : 'GET',
       headers: { Authorization: 'Bearer ' + token, ...(body ? { 'Content-Type': 'application/json' } : {}) },
       body: body && JSON.stringify(body),
       cache: 'no-store',
-      signal: AbortSignal.timeout(90_000),
+      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(8_000)]) : AbortSignal.timeout(90_000),
     })
     if (!response.ok) {
       const error = await response.json() as ErrorBody
@@ -21,7 +21,7 @@ export function api(token: string) {
   return {
     feed: () => call<Feed>('notes'),
     submit: (input: SubmitInput) => call<Snapshot>('notes', input),
-    get: (id: string) => call<Snapshot>('runs/' + encodeURIComponent(id)),
+    get: (id: string, signal?: AbortSignal) => call<Snapshot>('runs/' + encodeURIComponent(id), undefined, signal),
     confirm: (id: string, dueAt: string) => call<Snapshot>('runs/' + encodeURIComponent(id) + '/reminder', { dueAt })
   }
 }
@@ -66,4 +66,40 @@ export function pendingFor(user: string) {
     if (saved.user === user && typeof saved.input?.requestId === 'string') return saved.input as SubmitInput
     sessionStorage.removeItem('nota.pending')
   } catch { /* Storage may be disabled. The current tab can still submit. */ }
+}
+
+/** Keep the original timezone as well as the ID on an interrupted retry. */
+export function requestFor(pending: SubmitInput | undefined, mode: SubmitInput['mode'], value: string): SubmitInput {
+  const text = value.trim()
+  return pending && pending.mode === mode && pending.text === text
+    ? pending
+    : { text, mode, requestId: crypto.randomUUID(), timeZone }
+}
+
+/** Only one GET may be in flight. POST remains authoritative until it settles. */
+export function observeRun(
+  get: (signal: AbortSignal) => Promise<Snapshot>,
+  update: (snapshot: Snapshot) => void,
+  fail: (error: unknown) => void,
+) {
+  const controller = new AbortController()
+  const { signal } = controller
+  let timer: ReturnType<typeof setTimeout>
+  async function poll() {
+    try {
+      const snapshot = await get(signal)
+      if (signal.aborted) return
+      update(snapshot)
+      if (snapshot.note.status !== 'processing') return
+    } catch (error) {
+      if (signal.aborted) return
+      fail(error)
+    }
+    if (!signal.aborted) timer = setTimeout(poll, 700)
+  }
+  timer = setTimeout(poll, 700)
+  return () => {
+    controller.abort()
+    clearTimeout(timer)
+  }
 }
