@@ -1,0 +1,12 @@
+{
+  "name": "@nota/contracts",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "scripts": {
+    "test": "node --import tsx --test test/*.test.ts"
+  },
+  "dependencies": {
+    "zod": "^4.0.0"
+  }
+}
