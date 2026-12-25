@@ -11,7 +11,7 @@
     "verify": "tsx tests/acceptance/local.ts",
     "verify:live": "tsx tests/acceptance/live.ts",
     "typecheck": "pnpm -r --if-present run typecheck",
-    "test": "node --test infra/*.test.mjs && pnpm -r --if-present run test"
+    "test": "node --test infra/*.test.mjs fixtures/acceptance/*.test.mjs && pnpm -r --if-present run test"
   },
   "devDependencies": {
     "@types/node": "^22.15.0",
