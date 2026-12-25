@@ -7,6 +7,7 @@
   "scripts": {
     "local:start": "node infra/stack.mjs start",
     "local:stop": "node infra/stack.mjs stop",
+    "demo": "node infra/demo.mjs",
     "dev": "tsx apps/runtime/src/main.ts",
     "verify": "tsx tests/acceptance/local.ts",
     "verify:live": "tsx tests/acceptance/live.ts",
