@@ -2,10 +2,10 @@
 
 ### Requirement: D01 可复现的本地应用
 
-交付 MUST 包含 Web、Node.js 服务、本地 Supabase 初始化与迁移、空值 .env.example、依赖锁文件、运行和测试说明。README 的架构与关键取舍段落不超过 300 字。
+交付 MUST 包含 Web、Node.js 服务、本地 Supabase 初始化与迁移、密钥留空且预填已验证模型名的 .env.example、依赖锁文件、运行和测试说明。README 的架构与关键取舍段落不超过 300 字。
 
 #### Scenario: 全新环境
-- **WHEN** 评审者按 README 启动本地环境，准备测试账号并配置自己的 DeepSeek Key
+- **WHEN** 评审者按 README 启动本地环境，准备测试账号并复制 .env.example 并仅填写自己的 DeepSeek Key
 - **THEN** 可以登录、提交文字、看到模型选择工具和持久化结果。不依赖开发者的云端账号。缺 Key 时给出明确提示，不冒充真实模型。
 
 #### Scenario: 免费复测并发
