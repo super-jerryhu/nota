@@ -53,6 +53,11 @@ try {
     try {
       assert.equal(note.status, 'completed')
       assert.ok(note.summary)
+      assert.deepEqual(
+        note.progress?.map((e) => e.tool).sort(),
+        [...expected.tools].sort(),
+      )
+      assert.ok(note.progress?.every((e) => e.state === 'succeeded'))
       assert.deepEqual([...trace].sort(), [...expected.tools].sort())
       assert.equal(
         note.actions.filter((a) => a.kind === 'todo').length,
@@ -109,6 +114,42 @@ try {
     '。请人工复核上面的摘要与动作语义。',
   )
   if (failures) process.exitCode = 1
+
+  const reviewer = await user()
+  const other = await user()
+  await api.submit(other.token, input('张总报价五万元。', 'save'))
+  const original = await api.submit(
+    reviewer.token,
+    input('张总确认了两万元的报价。帮我创建待办并提醒我。', 'save'),
+  )
+  const question = input('我上次跟张总聊的报价是多少？', 'ask')
+  const reply = await api.submit(reviewer.token, question)
+  assert.equal(reply.note.status, 'completed')
+  assert.deepEqual(reply.note.progress, [
+    { tool: 'search_history', state: 'succeeded', count: 1 },
+  ])
+  assert.equal(reply.note.sources?.length, 1)
+  assert.equal(reply.note.sources[0].requestId, original.note.requestId)
+  assert.match(reply.note.summary!, /两万元/)
+  assert.doesNotMatch(reply.note.summary!, /五万元/)
+  assert.equal(reply.note.actions.length, 0)
+  assert.equal(reply.note.pendingReminder, null)
+  assert.equal(reply.quota.used, 1)
+  assert.deepEqual(await api.submit(reviewer.token, question), reply)
+  assert.deepEqual(await api.get(reviewer.token, question.requestId), reply)
+  console.log(
+    'history: search_history × 1, 1 verified citation, 0 actions, replay used 1',
+  )
+  const missing = await api.submit(
+    reviewer.token,
+    input('我上个月跟张总聊的报价是多少？', 'ask'),
+  )
+  assert.equal(missing.note.status, 'completed')
+  assert.equal(missing.note.sources?.length, 0)
+  assert.match(missing.note.summary!, /没有找到|未找到/)
+  assert.equal(missing.note.actions.length, 0)
+  assert.equal(missing.quota.used, 2)
+  console.log('history: last month, no evidence, 0 citations, 0 actions')
 } finally {
   await api.close()
 }
