@@ -132,7 +132,7 @@ export interface Store {
   list(userId: string): Promise<Feed>
   /** Per run at most one action of each kind. Replays reuse the original row. */
   execute(userId: string, requestId: string, call: ToolCall): Promise<Action>
-  complete(userId: string, requestId: string, result: AgentResult): Promise<Snapshot>
-  fail(userId: string, requestId: string, message: string): Promise<Snapshot>
+  complete(userId: string, requestId: string, result: AgentResult, progress?: Progress[]): Promise<Snapshot>
+  fail(userId: string, requestId: string, message: string, progress?: Progress[]): Promise<Snapshot>
   confirmReminder(userId: string, requestId: string, dueAt: string): Promise<Snapshot>
 }
