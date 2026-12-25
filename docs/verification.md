@@ -2,7 +2,7 @@
 
 2026-12-25 · 应用版本 `205ea59` · [运行步骤](../README.md) · [实机录屏](../delivery/nota-demo.mp4)
 
-从全新工作目录按锁文件安装，分别初始化空白开发库和测试库。实测环境为 Apple Silicon、Node.js 26.6.0、pnpm 12.21.0、官方 Supabase Auth 2.200.0、PostgreSQL 17.11 与 Chrome。Docker Desktop 在这台机器上启动失败，本次走[原生方式](../infra/native/README.md)，未验证完整 Supabase CLI 容器栈。未连接托管数据库。
+从全新工作目录按锁文件安装，分别初始化空白开发库和测试库。实测环境为 Apple Silicon、Node.js 26.6.0、pnpm 12.21.0、官方 Supabase Auth 2.200.0、PostgreSQL 17.11 与 Chrome。Docker Desktop 在这台机器上启动失败，本次走[原生方式](../infra/native/README.md)，本机未验证完整 Supabase CLI 容器栈。未连接托管数据库。
 
 本轮在新目录用已校验的发行包启动 `pnpm demo`，未配置模型密钥时完成注册、持久化与切换账号。另在空目录实测启动脚本的自动下载、校验和解压。最初的 90 秒超时不足以下载完整文件，已改用系统 curl，提供两个官方地址和慢速网络重试。原有开发库也已通过启动迁移和真实模型联调。
 
@@ -49,4 +49,8 @@ API 验证无效身份返回 401、请求体附加用户字段返回 400、跨�
 
 ## D01–D03 · 复跑与边界
 
-`pnpm install --frozen-lockfile`、`pnpm typecheck` 和前端生产构建通过。`pnpm test` 通过 45 项，真库套件默认跳过，由 `pnpm verify` 单独运行。MP4 为 H.264、1360×972、71.27 秒，无音轨。仓库保持私有，评审者需仓库读取权限和自己的模型密钥。未发布公网服务，未实现原生 App、硬件、音频存储或系统推送。
+`pnpm install --frozen-lockfile`、`pnpm typecheck` 和前端生产构建通过。`pnpm test` 通过 45 项，真库套件默认跳过，由 `pnpm verify` 单独运行。MP4 为 H.264、1360×972、71.27 秒，无音轨。本地复测真实模型需自备有效的 DeepSeek API Key。未发布公网服务，未实现原生 App、硬件、音频存储或系统推送。
+
+## 公开交付前复核
+
+[GitHub Actions 实测记录](https://github.com/super-jerryhu/nota/actions/runs/51808254387)（应用版本 `8d43c30`）在 Ubuntu 上通过依赖安装、类型检查、自动化测试、Supabase CLI 容器测试库初始化、并发验证和 8 个真实模型场景。该工作流只使用合成案例和临时本地数据库，未覆盖 Docker 环境下的浏览器操作。工作流使用独立的仓库配置，克隆后运行 AI 功能仍需自行配置本地密钥。

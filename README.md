@@ -6,24 +6,29 @@
 
 ## 本地运行
 
-准备 Node.js 22.14+、pnpm 12.21.0，以及以下任一环境。首次安装需要联网，私有仓库需要读取权限。
+**体验 AI 整理和历史问答需要自备可用的 DeepSeek API Key。** 克隆仓库不会获得维护者的密钥。没有 Key 也可以注册、登录、保存原文，或观看上方实机录屏。无需配置云端数据库。
 
-- **Apple Silicon**　安装 Homebrew PostgreSQL 17（`brew install postgresql@17`）。启动时自动下载官方 Supabase Auth 2.200.0，校验 SHA-256 后解压至本项目。下载受限时可[手动准备](infra/native/README.md)。
-- **Docker**　启动 Docker 并安装 Supabase CLI 2.111.0。当前机器未完成容器路径的端到端验证。同一目录请固定使用一种环境。
+准备 Node.js 22.14+、pnpm 12.21.0 和以下任一环境。首次安装需要联网。
+
+- **Apple Silicon**　安装 Homebrew PostgreSQL 17（`brew install postgresql@17`）。启动时自动下载官方 Supabase Auth 2.200.0，校验 SHA-256 后解压至本项目。首次下载约 25 MB，速度取决于 GitHub 网络，下载受限时可[手动准备](infra/native/README.md)。
+- **Docker**　启动 Docker 并安装 Supabase CLI 2.111.0。[Linux CI](https://github.com/super-jerryhu/nota/actions/runs/51808254387) 已验证容器测试库、API 和模型调用，未覆盖 Docker 下的浏览器操作。同一目录请固定使用一种环境。
 
 ```sh
 git clone https://github.com/super-jerryhu/nota.git
 cd nota
-test -f .env || cp .env.example .env
+pnpm install --frozen-lockfile
+cp -n .env.example .env  # PowerShell 请改用下方说明中的命令
 ```
 
-在根目录 `.env` 填写自己的 `DEEPSEEK_API_KEY`，将 `DEEPSEEK_MODEL` 设为 `deepseek-flash`。没有密钥也能注册、登录、保存原文和运行并发验证。无需云端数据库或数据库密钥。不要提交 `.env` 和 `.local/`。
+在项目根目录打开 `.env`，只需在 `DEEPSEEK_API_KEY=` 后填写自己的密钥并保存。示例已预填本次实测的模型名 `deepseek-flash`。请确认账户有可用余额、网络能访问 DeepSeek。只在本机配置，不要提交 `.env` 和 `.local/`。如果使用 PowerShell，可用 `Copy-Item .env.example .env` 创建新配置。
 
 ```sh
 pnpm demo
 ```
 
 启动脚本准备依赖、本地数据库、Auth 和网页。看到「Nota 已启动」后打开 [127.0.0.1:5173](http://127.0.0.1:5173)，点「创建账号」，用测试邮箱和至少 6 位的密码注册，无须收信。Ctrl+C 关闭应用并保留数据。Docker 用户另运行 `pnpm local:stop dev` 停止容器。修改前端或密钥后请重启。
+
+如果启动时提示缺少模型配置，请检查仓库根目录的 `.env`（不要只改 `.env.example`）。终端里已有的同名非空环境变量会优先于文件配置。若缺少 Key，网页仍能启动，但不会运行真实 AI。
 
 ## 两分钟试用
 
