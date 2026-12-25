@@ -10,12 +10,19 @@
 
 准备 Node.js 22.14+、pnpm 12.21.0 和以下任一环境。首次安装需要联网。
 
-- **Apple Silicon**　安装 Homebrew PostgreSQL 17（`brew install postgresql@17`）。启动时自动下载官方 Supabase Auth 2.200.0，校验 SHA-256 后解压至本项目。首次下载约 25 MB，速度取决于 GitHub 网络，下载受限时可[手动准备](infra/native/README.md)。
+- **Apple Silicon**　安装 Homebrew PostgreSQL 17（`brew install postgresql@17`）。启动时自动下载官方 Supabase Auth 2.200.0，校验 SHA-256 后解压至本项目。首次下载约 25 MB，下载受限时可[手动准备](infra/native/README.md)。
 - **Docker**　启动 Docker 并安装 Supabase CLI 2.111.0。[Linux CI](https://github.com/super-jerryhu/nota/actions/runs/51808254387) 已验证容器测试库、API 和模型调用，未覆盖 Docker 下的浏览器操作。同一目录请固定使用一种环境。
+
+[下载 ZIP 源码](https://codeload.github.com/super-jerryhu/nota/zip/refs/heads/main) 并解压，在 `nota-main` 目录打开终端。也可使用 Git 克隆，进入 `nota` 目录。
 
 ```sh
 git clone https://github.com/super-jerryhu/nota.git
 cd nota
+```
+
+进入项目根目录后安装依赖，创建本地配置。
+
+```sh
 pnpm install --frozen-lockfile
 cp -n .env.example .env  # PowerShell 请改用下方说明中的命令
 ```
