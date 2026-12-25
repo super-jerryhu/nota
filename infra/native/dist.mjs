@@ -8,15 +8,19 @@ const checksum = 'efd84a45ee53120da82cc469773c1cedd19c315dc4d271d57033b15b12b17a
 
 function downloadAuth(url, archive) {
   console.log('正在下载并校验官方 Supabase Auth 2.200.0 (macOS arm64)…')
-  try {
-    execFileSync('/usr/bin/curl', [
-      '-q', '--fail', '--silent', '--show-error', '--location', '--proto', '=https',
-      '--connect-timeout', '12', '--max-time', '600', '--speed-limit', '1024', '--speed-time', '45',
-      '--retry', '2', '--max-filesize', '67108864', '--output', archive, url,
-    ])
-    return readFileSync(archive)
-  } catch {
-    throw Error('Auth 下载失败，请按 infra/native/README.md 手动安装。')
+  const asset = 'https://api.github.com/repos/supabase/auth/releases/assets/895452478'
+  for (const endpoint of [asset, url]) {
+    try {
+      execFileSync('/usr/bin/curl', [
+        '-q', '--fail', '--silent', '--show-error', '--location', '--proto', '=https',
+        '--connect-timeout', '12', '--max-time', '600', '--speed-limit', '1024', '--speed-time', '45',
+        '--header', 'Accept: application/octet-stream', '--max-filesize', '67108864', '--output', archive, endpoint,
+      ])
+      return readFileSync(archive)
+    } catch {
+      if (endpoint === url) throw Error('Auth 下载失败，请按 infra/native/README.md 手动安装。')
+      console.log('正在通过 GitHub Release 重试…')
+    }
   }
 }
 
