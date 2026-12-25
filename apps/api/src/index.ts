@@ -109,6 +109,7 @@ export function buildApi({
     const { text, timeZone, requestId: id } = input
     const now = initial.note.createdAt
     const signal = AbortSignal.timeout(timeoutMs)
+    let reminderSaved = false
     const execute: ExecuteTool = async (raw) => {
       signal.throwIfAborted()
       const checked = toolSchema.safeParse(raw)
@@ -120,7 +121,9 @@ export function buildApi({
         !(Date.parse(call.dueAt) > Date.parse(now))
       )
         return { ok: false, reason: '请用户补充未来的提醒时间。' }
-      return { ok: true, action: await store.execute(user, id, call) }
+      const action = await store.execute(user, id, call)
+      if (action.kind === 'reminder') reminderSaved = true
+      return { ok: true, action }
     }
     try {
       const result = resultSchema.parse(
@@ -128,8 +131,8 @@ export function buildApi({
       )
       signal.throwIfAborted()
       const intent = intents(text)
-      if (!intent.reminder) result.pendingReminder = null
-      else if (!intent.timed && !result.pendingReminder)
+      if (!intent.reminder || reminderSaved) result.pendingReminder = null
+      else if (!result.pendingReminder)
         result.pendingReminder = text.slice(0, 300)
       return await store.complete(user, id, result)
     } catch {
