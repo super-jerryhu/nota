@@ -1,8 +1,8 @@
-# 本地备用启动方式（Apple Silicon）
+# 本机启动方式（Apple Silicon）
 
-仅当 Docker 镜像不可用时选择此方案。它使用 PostgreSQL 17 和官方 Supabase Auth，不启动完整 Supabase。仅提供本项目用到的数据库与邮箱注册、登录接口，注册自动确认。不要用于公网部署或真实用户数据。
+在 Apple Silicon 上准备好 Homebrew PostgreSQL 17 后，运行 `pnpm demo` 即可自动准备 Auth 并启动网页。下文用于手动安装或独立运行测试。它使用 PostgreSQL 17 和官方 Supabase Auth，不启动完整 Supabase。仅提供本项目用到的数据库与邮箱注册、登录接口，注册自动确认。不要用于公网部署或真实用户数据。
 
-准备 Node.js 22.14+、Homebrew PostgreSQL 17 命令行工具和 [Supabase Auth v2.200.0 官方发行包](https://github.com/supabase/auth/releases/tag/v2.200.0)。下载 `auth-v2.200.0-darwin-arm64.tar.gz` 后核验 SHA-256 为 `efd84a45ee53120da82cc469773c1cedd19c315dc4d271d57033b15b12b17a83`。脚本不下载任何二进制文件。
+准备 Node.js 22.14+、Homebrew PostgreSQL 17 命令行工具和 [Supabase Auth v2.200.0 官方发行包](https://github.com/supabase/auth/releases/tag/v2.200.0)。下载 `auth-v2.200.0-darwin-arm64.tar.gz` 后核验 SHA-256 为 `efd84a45ee53120da82cc469773c1cedd19c315dc4d271d57033b15b12b17a83`。只有 `pnpm demo` 会在缺少发行包时联网下载，`infra/native/start.mjs` 使用已安装的文件。
 
 若文件位于下载目录，在仓库根目录操作。
 
