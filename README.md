@@ -1,44 +1,75 @@
-# Nota
+# Nota · AI 便签
 
-把一句话整理成便签，按用户的意思创建个人待办和站内提醒。
+在网页里写一句话，得到摘要。明确要求办理的事会直接写入你的待办或站内提醒。
 
-**MVP 方案已确定，应用尚未实现。** 本仓库目前提供 OpenSpec 规格、多 Agent 分工和只读规划工具。没有可运行的应用或线上实例。阅读和检查规范无需任何密钥。
-
-## 一分钟看懂首版
-
-用邮箱和密码登录，在一个页面输入：
+[看 58 秒实机录屏](delivery/nota-demo.mp4) · [查验收结果](docs/verification.md) · [看 Web、App 与硬件的关系](docs/product-flow.md)
 
 > 客户接受了两万元报价。帮我建一条发合同的待办，明早九点提醒我。不要联系客户。
 
-预期看到保留金额的摘要、一条发合同待办、一条有明确日期和时区的提醒，今日剩余从 10 变为 9。刷新后仍能打开原文和这两条记录。到点后在页面查看提醒，客户不会收到消息。
+登录后点「合同跟进」→「AI 整理并执行」。检查摘要中的两万元、右侧的待办和明早九点的提醒，再刷新。新账号应剩 9/10 次，客户不会收到消息。试试“客户说周五发合同，只记一下”，清单应保持不变。
 
-如果只说“会上提到下周可能招人，只记一下”，系统只生成摘要。用户也可以选择“仅保存”，不调用模型、不消耗次数。
+## 在本地运行
+
+准备 Node.js 22.14+ 和 pnpm 12.21.0。首次安装需联网。私有仓库需要读取权限，已克隆可直接进入项目根目录。
+
+```sh
+git clone https://github.com/super-jerryhu/nota.git
+cd nota
+pnpm install --frozen-lockfile
+test -f .env || cp .env.example .env
+```
+
+在根目录 `.env` 填写自己的 `DEEPSEEK_API_KEY` 和支持工具调用的 `DEEPSEEK_MODEL`（本次实测 `deepseek-flash`）。AI 整理会向 DeepSeek 发送输入并产生模型费用。无密钥时可注册、登录、仅保存和运行并发测试。不要提交 `.env` 或 `.local/`。
+
+**选择一种本地数据库启动方式**，启动后再开终端运行网页。两种方式均自动创建隔离的 Auth、业务表和受限应用角色，不需要配置云端数据库或 service role。
+
+1. **Apple Silicon，已实测**。先按[本机启动指南](infra/native/README.md)准备 Homebrew PostgreSQL 17 与官方 Supabase Auth 发行包。执行以下命令并保持终端打开，Ctrl+C 停止并保留数据。
+
+   ```sh
+   NOTA_AUTH_DIR="$PWD/.local/auth-dist" node infra/native/start.mjs dev
+   ```
+
+2. **Docker 与 Supabase CLI**。准备 Docker 和 Supabase CLI 2.111.0，执行 `pnpm local:start dev`，停止时执行 `pnpm local:stop dev`。此路径在本次机器上未完成端到端测试。请勿在同一工作目录混用两种方式。
+
+等终端显示 ready 后，从项目根目录运行以下命令。
+
+```sh
+pnpm dev
+```
+
+打开 [本地网页](http://127.0.0.1:5173)，点「创建账号」，使用新的测试邮箱和至少 6 位的密码。本地注册自动确认，无须收信。网页由 Node.js 构建并同源提供，修改前端后重启。仅供本机评审，不要使用真实敏感数据。
 
 ## 架构与关键取舍
 
-React 使用 Supabase Auth 完成邮箱登录。Node.js 校验用户身份，运行一个 LangGraph Agent，由 DeepSeek 选择创建待办或设置提醒。Supabase PostgreSQL 保存便签、动作和额度。服务端通过短事务去重、预占与结算，前端只展示已保存的结果。首版采用一次文本请求和按需查询，页面根据到期时间显示提醒，省去独立队列和推送服务。
+React 用 Supabase Auth 登录，Fastify 校验身份。单个 LangGraph Agent 让 DeepSeek 决定调用零到两个工具，服务端校验参数和用户意图，写入 PostgreSQL，再把执行结果交还模型。按账号和请求 ID 去重，短事务预占额度，事务外调用模型，首个有效结果落库时结算。首版只做文字和站内提醒，以一次请求和按需回读替代常驻任务服务。
 
-## 范围与入口
+## 验证
 
-| 关注点 | 文档 |
-|---|---|
-| 必交范围和明确推迟的功能 | [提案与追踪表](openspec/changes/nota-mvp/proposal.md) |
-| 用户体验与三端关系 | [用户流程](docs/product-flow.md) |
-| 登录、记录和工具 | [记录规格](openspec/changes/nota-mvp/specs/capture/spec.md) · [动作规格](openspec/changes/nota-mvp/specs/agent-actions/spec.md) |
-| 数据归属和 Free 每天 10 次 | [技术设计](openspec/changes/nota-mvp/design.md) · [额度规格](openspec/changes/nota-mvp/specs/free-quota/spec.md) |
-| 多 Agent 分工 | [派发指南](docs/parallel/README.md) · [接口交接](docs/parallel/contracts.md) · [任务](openspec/changes/nota-mvp/tasks.md) |
-| 如何证明交付 | [验证计划](docs/verification.md) · [交付规格](openspec/changes/nota-mvp/specs/delivery/spec.md) · [协作规则](AGENTS.md) |
+```sh
+pnpm typecheck
+pnpm test
+```
 
-开发优先用 Supabase CLI 和 Docker 在本地运行 Auth 与 PostgreSQL。云端演示如有需要再建 Nota 独立项目。配置名见 [.env.example](.env.example)。仅公开项目 URL 和 publishable key，数据库连接和模型密钥只交给服务端。
+另开终端启动独立的 **test** 环境。使用原生方式时执行下方命令，Docker 方式则执行 `pnpm local:start test`。
 
-## 检查规格
+```sh
+NOTA_AUTH_DIR="$PWD/.local/auth-dist" node infra/native/start.mjs test
+```
 
-在仓库根目录使用 Node.js 22 和 npm 运行。首次使用 npx 时需要下载指定版本的 OpenSpec。
+待 test 就绪后在项目根目录执行。每轮会向本地测试库写入新合成账号和样例。
+
+```sh
+pnpm verify       # 真实 Auth、数据库与 HTTP，模型替身，无需模型费用
+pnpm verify:live  # 使用真实 DeepSeek 跑六例，需要密钥并消耗模型额度
+```
+
+Free 按账号和上海自然日限制 10 次。仅保存原文免费。站内提醒按浏览器时区显示，网页打开时每 15 秒更新到期标记。每条便签最多各建一个待办和提醒。可搜索最近 50 条记录。未接入系统推送、外部日历、历史问答、语音、原生 App 或硬件。
+
+## 规格与开发
+
+[范围](openspec/changes/nota-mvp/proposal.md) · [技术设计](openspec/changes/nota-mvp/design.md) · [任务](openspec/changes/nota-mvp/tasks.md) · [协作规则](AGENTS.md) · [工作包](docs/parallel/README.md) · [接口](docs/parallel/contracts.md)
 
 ```sh
 node docs/parallel/plan.mjs check
-node docs/parallel/plan.mjs ready
 npx --yes @fission-ai/openspec@1.2.0 validate nota-mvp --strict --no-interactive
 ```
-
-以上仅校验计划和规格。交付前需补齐可复现的启动、账号准备、测试、真实联调与录屏说明。

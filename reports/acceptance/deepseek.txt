@@ -1,0 +1,7 @@
+{"id":"summary","trace":[],"status":"completed","summary":"会议决定周五再讨论","actions":[],"pending":null}
+{"id":"todo","trace":["create_todo"],"status":"completed","summary":"买牛奶","actions":[{"kind":"todo","title":"买牛奶","dueAt":null}],"pending":null}
+{"id":"reminder","trace":["create_reminder"],"status":"completed","summary":"明早九点提醒取件","actions":[{"kind":"reminder","title":"取件","dueAt":"2026-12-26T01:00:00.000Z"}],"pending":null}
+{"id":"contract","trace":["create_todo","create_reminder"],"status":"completed","summary":"客户接受了两万元报价，建一条发合同的待办，明早九点提醒，不联系客户。","actions":[{"kind":"reminder","title":"发合同给客户","dueAt":"2026-12-26T01:00:00.000Z"},{"kind":"todo","title":"发合同给客户","dueAt":null}],"pending":null}
+{"id":"reported","trace":[],"status":"completed","summary":"客户说周五发合同","actions":[],"pending":null}
+{"id":"missing-time","trace":[],"status":"completed","summary":"明天下午取快递","actions":[],"pending":"取快递"}
+DeepSeek 6 / 6 。请人工复核上面的摘要与动作语义。

@@ -2,7 +2,7 @@
 
 ## Context
 
-首版用本地 Supabase 提供邮箱身份和 PostgreSQL，Web 与 Node.js 分工见[流程图](../../../docs/product-flow.md)。本稿是实施依据，尚未创建项目、执行迁移或联调。
+首版用本地 Supabase 提供邮箱身份和 PostgreSQL，Web 与 Node.js 分工见[流程图](../../../docs/product-flow.md)。本地开发与测试环境独立，复跑结果见[验收记录](../../../docs/verification.md)。
 
 ## Goals / Non-Goals
 
@@ -15,7 +15,7 @@
 - Web 用 Supabase SDK 注册、登录、恢复会话和退出。优先准备两个本地合成账号。若启用邮箱验证，用本地测试邮箱完成验证，不依赖线上邮件服务。
 - API 使用本项目的 Supabase Auth 校验访问令牌，例如调用 `auth.getUser(token)`，使用校验后的用户 UUID。客户端和模型不能指定数据所有者。退出或切换用户后清空页面和本地请求缓存。
 - 浏览器只与 Auth 和 Nota API 通信。业务表放在不对 Data API 暴露的 schema，撤销客户端角色对业务表的直接访问。后端使用受限数据库角色和带账号条件的查询。启用 RLS，使用事务内绑定的已验证用户 ID 做行隔离，连接角色不能拥有业务表或绕过 RLS。每个事务单独设置用户上下文，不把连接池上一个用户带入下一个请求。数据库直连不得假设自动带有用户 JWT。
-- 本地 Supabase CLI 分开运行开发、测试环境。配置参考[示例](../../../.env.example)。迁移由本地 CLI 执行，应用运行不需要管理员密钥。模型密钥只供后端使用。
+- 本地原生方式与 Supabase CLI 方式均分开运行开发、测试环境。配置参考[示例](../../../.env.example)。迁移由启动脚本或本地 CLI 执行，应用运行不需要管理员密钥。模型密钥只供后端使用。
 - 参考 [Supabase Auth](https://supabase.com/docs/guides/auth)、[RLS](https://supabase.com/docs/guides/database/postgres/row-level-security)、[本地开发](https://supabase.com/docs/guides/local-development)。
 
 ### 最小数据与调用路径
@@ -25,7 +25,7 @@
 | Auth 用户 | 复用用户 UUID，不自建密码表 |
 | notes | 原文、摘要、建议、输入时间、用户时区与归属 |
 | actions | 待办或提醒、标题、到期时刻、来源与归属，按请求和稳定动作 ID 去重 |
-| runs | 请求 ID、输入摘要值、业务日、处理状态、截止时间、额度状态、结果引用与归属 |
+| runs | 请求 ID、业务日、处理状态、截止时间、额度状态、结果引用与归属 |
 | daily_usage | 按账号和业务日记录已用及预占次数 |
 
 1. API 验证身份和输入。“仅保存”直接保存原文。AI 请求以账号和请求 ID 去重，短事务内预占并保存请求记录。同 ID 重试只取原状态。

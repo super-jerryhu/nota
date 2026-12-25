@@ -1,6 +1,6 @@
 # 多 Agent 开发 · MVP
 
-[任务表](../../openspec/changes/nota-mvp/tasks.md)与[工作包](plan.json)一一对应。当前尚未派发。产品运行时只有一个 Agent。
+[任务表](../../openspec/changes/nota-mvp/tasks.md)与[工作包](plan.json)一一对应。本轮已集成，结果见[验收记录](../verification.md)。产品运行时只有一个 Agent。
 
 | 阶段 | 工作包 | 可以独立验证什么 |
 |---|---|---|

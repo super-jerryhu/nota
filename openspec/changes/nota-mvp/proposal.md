@@ -1,6 +1,6 @@
 # Nota Part B · 文字便签 MVP
 
-**v0.3 · 规划阶段**　已选 Supabase Auth 与 PostgreSQL。运行环境与功能待开发，不依赖已有云项目。
+**v0.3 · 本地 MVP**　已用官方 Supabase Auth 与 PostgreSQL 完成本地验收，不依赖已有云项目。
 
 ## Why
 

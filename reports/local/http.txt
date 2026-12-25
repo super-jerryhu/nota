@@ -1,0 +1,6 @@
+parallel {"accepted":10,"replayed":0,"limited":90,"used":10,"reserved":0,"todos":10}
+replay {"accepted":1,"replayed":99,"limited":0,"used":1,"reserved":0,"todos":1}
+last-slot {"accepted":1,"replayed":0,"limited":1,"used":10,"reserved":0,"todos":1}
+failed {"used":0,"reserved":0,"todos":0}
+partial {"used":1,"reserved":0,"todos":1}
+Auth + API + PostgreSQL passed (scripted agent)
