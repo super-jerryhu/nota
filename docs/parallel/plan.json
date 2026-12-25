@@ -9,9 +9,22 @@
       "name": "本地环境",
       "after": [],
       "requires": [],
-      "write": ["package.json", "pnpm-workspace.yaml", "pnpm-lock.yaml", ".gitignore", ".env.example", "tsconfig.base.json", "supabase/config.toml", "infra/"],
-      "tasks": ["1.1"],
-      "goal": "准备 pnpm 根配置、Supabase CLI 本地配置及相互隔离的开发与测试实例。",
+      "write": [
+        "package.json",
+        "pnpm-workspace.yaml",
+        "pnpm-lock.yaml",
+        ".gitignore",
+        ".env.example",
+        "tsconfig.base.json",
+        "supabase/config.toml",
+        "infra/",
+        ".github/workflows/"
+      ],
+      "tasks": [
+        "1.1",
+        "5.1"
+      ],
+      "goal": "准备 pnpm 根配置、Supabase CLI 本地配置及相互隔离的开发与测试实例。D03 本地启动和手动验证工作流。",
       "verify": "两套本地环境端口和连接独立。无云项目、无模型 Key 也能运行基础检查。"
     },
     {
@@ -19,9 +32,14 @@
       "name": "最小接口",
       "after": [],
       "requires": [],
-      "write": ["packages/contracts/"],
-      "tasks": ["1.2"],
-      "goal": "固化身份上下文、提交、查询、手动补齐时间、工具回调和额度错误样本。",
+      "write": [
+        "packages/contracts/"
+      ],
+      "tasks": [
+        "1.2",
+        "5.2"
+      ],
+      "goal": "固化身份上下文、提交、查询、手动补齐时间、工具回调和额度错误样本。A06 A07 问答及进度接口。",
       "verify": "用固定 JSON 验证正常与错误输入；不依赖运行中的服务。"
     },
     {
@@ -29,79 +47,146 @@
       "name": "验收样例",
       "after": [],
       "requires": [],
-      "write": ["fixtures/acceptance/"],
-      "tasks": ["1.3"],
+      "write": [
+        "fixtures/acceptance/"
+      ],
+      "tasks": [
+        "1.3"
+      ],
       "goal": "整理六条文字样例、双账号、固定时间和并发预期。",
       "verify": "不含真实用户资料，每例注明允许和禁止的动作及次数。"
     },
     {
       "id": "DB",
       "name": "数据库与额度",
-      "after": ["BASE", "SPEC"],
+      "after": [
+        "BASE",
+        "SPEC"
+      ],
       "requires": [],
-      "write": ["packages/persistence/", "supabase/migrations/"],
-      "tasks": ["2.1"],
-      "goal": "实现业务表、Supabase 用户关联、RLS、受限运行角色和事务化的去重、动作写入、结算与超时回收。",
+      "write": [
+        "packages/persistence/",
+        "supabase/migrations/"
+      ],
+      "tasks": [
+        "2.1",
+        "5.3"
+      ],
+      "goal": "实现业务表、Supabase 用户关联、RLS、受限运行角色和事务化的去重、动作写入、结算与超时回收。A06 仅本人历史与引用持久化。",
       "verify": "真实本地 PostgreSQL 验证多连接并发、重放、跨日、过期以及账号隔离。"
     },
     {
       "id": "API",
       "name": "Node.js 接口与工具",
-      "after": ["BASE", "SPEC"],
+      "after": [
+        "BASE",
+        "SPEC"
+      ],
       "requires": [],
-      "write": ["apps/api/"],
-      "tasks": ["2.2"],
-      "goal": "用 Supabase Auth 核验访问令牌，接入受限存储端口和两个工具执行器，提供查询、提交、失败和手动补时。",
+      "write": [
+        "apps/api/"
+      ],
+      "tasks": [
+        "2.2",
+        "5.4"
+      ],
+      "goal": "用 Supabase Auth 核验访问令牌，接入受限存储端口和两个工具执行器，提供查询、提交、失败和手动补时。A06 A07 只读隔离与进度。",
       "verify": "用接口替身验证身份无效、归属、转述、部分成功与重试。真实依赖由 CHECK 装配。"
     },
     {
       "id": "MODEL",
       "name": "单 Agent",
-      "after": ["BASE", "SPEC"],
+      "after": [
+        "BASE",
+        "SPEC"
+      ],
       "requires": [],
-      "write": ["packages/agent/"],
-      "tasks": ["2.3"],
-      "goal": "实现 LangGraph 和 DeepSeek 适配，限制调用轮次，处理零、单、双工具结果和时间缺失。",
+      "write": [
+        "packages/agent/"
+      ],
+      "tasks": [
+        "2.3",
+        "5.5"
+      ],
+      "goal": "实现 LangGraph 和 DeepSeek 适配，限制调用轮次，处理零、单、双工具结果和时间缺失。A06 模型查询工具与依据。",
       "verify": "脚本化模型与工具回调通过，缺 Key 不影响此包。"
     },
     {
       "id": "WEB",
       "name": "单页体验",
-      "after": ["BASE", "SPEC"],
+      "after": [
+        "BASE",
+        "SPEC"
+      ],
       "requires": [],
-      "write": ["apps/web/"],
-      "tasks": ["3.1"],
-      "goal": "Supabase 邮箱登录及退出、文字输入、结果和剩余次数、最近便签、提醒与补齐时间。",
+      "write": [
+        "apps/web/"
+      ],
+      "tasks": [
+        "3.1",
+        "5.6"
+      ],
+      "goal": "Supabase 邮箱登录及退出、文字输入、结果和剩余次数、最近便签、提醒与补齐时间。A06 A07 C03 进度、问答与听写。",
       "verify": "模拟业务接口验证刷新、切换账号、到期显示和 429。"
     },
     {
       "id": "CHECK",
       "name": "本地集成与证明",
-      "after": ["DB", "API", "MODEL", "WEB", "CASES"],
+      "after": [
+        "DB",
+        "API",
+        "MODEL",
+        "WEB",
+        "CASES"
+      ],
       "requires": [],
-      "write": ["apps/runtime/", "tests/acceptance/", "reports/local/"],
-      "tasks": ["3.2"],
-      "goal": "用最小入口装配 Node.js API 和依赖，运行真实本地 Auth、Web、PostgreSQL 与可控模型替身。",
+      "write": [
+        "apps/runtime/",
+        "tests/acceptance/",
+        "reports/local/"
+      ],
+      "tasks": [
+        "3.2",
+        "5.7"
+      ],
+      "goal": "用最小入口装配 Node.js API 和依赖，运行真实本地 Auth、Web、PostgreSQL 与可控模型替身。D03 A06 A07 真库与模型验收。",
       "verify": "双账号、100 请求、重放、部分成功和跨日均有实际报告。模型替身仅限测试。"
     },
     {
       "id": "ACCEPT",
       "name": "真实联调",
-      "after": ["CHECK"],
-      "requires": ["deepseek"],
-      "write": ["reports/acceptance/"],
-      "tasks": ["3.3"],
+      "after": [
+        "CHECK"
+      ],
+      "requires": [
+        "deepseek"
+      ],
+      "write": [
+        "reports/acceptance/"
+      ],
+      "tasks": [
+        "3.3"
+      ],
       "goal": "以真实 DeepSeek 跑六个样例，复核数据库、刷新和额度结果。",
       "verify": "记录模型、实际工具、返回对象、误执行和失败样本，报告脱敏。"
     },
     {
       "id": "SHIP",
       "name": "复跑与交付",
-      "after": ["ACCEPT"],
+      "after": [
+        "ACCEPT"
+      ],
       "requires": [],
-      "write": ["README.md", "docs/verification.md", "delivery/"],
-      "tasks": ["4.1"],
-      "goal": "干净目录复跑，补运行说明、架构与取舍、验收结果、三分钟内录屏。",
+      "write": [
+        "README.md",
+        "docs/verification.md",
+        "delivery/"
+      ],
+      "tasks": [
+        "4.1",
+        "5.8"
+      ],
+      "goal": "干净目录复跑，补运行说明、架构与取舍、验收结果、三分钟内录屏。D03 评审说明与验证证据。",
       "verify": "验证评审可访问、配置无密钥，注明实际交付范围。"
     }
   ]
