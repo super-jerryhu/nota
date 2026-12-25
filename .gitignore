@@ -26,3 +26,7 @@ uploads/
 traces/
 pgdata/
 *.dump
+
+# Supabase CLI local state
+supabase/.temp/
+supabase/.branches/

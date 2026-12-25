@@ -1,14 +1,14 @@
 schema: spec-driven
 context: |
-  Nota 是面向个人的中文 AI 便签项目。优先交付 Web、Node.js 后端和一个可选择工具的 Agent。
-  首期文字输入，Free 按账号每天十次。真实工具结果、数据归属和重试去重是验收重点。
-  以中文撰写，保留 OpenSpec 英文结构标记。参考根目录 AGENTS.md。
+  Nota MVP 是文字便签网页。Supabase Auth 管理身份，Supabase PostgreSQL 保存数据。
+  Node.js 运行单个 LangGraph Agent，DeepSeek 可调用创建待办和设置站内提醒两个工具。
+  Free 按账号每日十次。优先验证真实动作、数据隔离与重试去重。中文撰写，保留 OpenSpec 结构。
 rules:
   proposal:
-    - 区分题面必交、项目选择、加分项和明确排除的能力，标出证据与依赖。
+    - 区分必交与暂缓项，首版之外的功能不加入派发清单。
   specs:
     - 使用稳定需求编号和 MUST 或 SHALL，场景包含 WHEN 和 THEN，覆盖失败与重试。
   design:
-    - 记录权限边界、失败恢复、关键取舍和待定问题，区分方案和已实现状态。
+    - 标明身份与数据边界，优先复用 Supabase 和已有服务。
   tasks:
-    - 使用编号复选项，关联需求编号和可验证结果。取得证据后才勾选。
+    - 使用编号复选项，关联需求、工作包与可验证结果。取得证据后再勾选。
