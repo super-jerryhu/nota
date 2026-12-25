@@ -3,7 +3,9 @@ import { Temporal } from '@js-temporal/polyfill'
 import { z } from 'zod'
 import { NotaError, resultSchema, toolSchema } from '@nota/contracts'
 import type { AgentInput, AgentResult, RunAgent, ToolCall, ToolResult } from '@nota/contracts'
+import { answerHistory, historyPrompt, historyTool, lookup, type Passage } from './history.ts'
 
+const noteOutput = resultSchema.omit({ sources: true })
 const endpoint = 'https://api.deepseek.com/chat/completions'
 const tools = [
   {
@@ -42,6 +44,7 @@ const tools = [
 
 function prompt(input: AgentInput) {
   const now = Temporal.Instant.from(input.now).toZonedDateTimeISO(input.timeZone)
+  if (input.mode === 'ask') return historyPrompt(now)
   const date = now.toPlainDate()
   return `你是 Nota 个人便签助手。当前时刻 ${now.toString()}，星期${'一二三四五六日'[date.dayOfWeek]}。
 今天 ${date}，明天 ${date.add({ days: 1 })}，后天 ${date.add({ days: 2 })}。按用户时区解读时间。
@@ -61,7 +64,7 @@ function prompt(input: AgentInput) {
 const modelCall = z.object({
   id: z.string().min(1),
   type: z.literal('function'),
-  function: z.object({ name: z.enum(['create_todo', 'create_reminder']), arguments: z.string() }),
+  function: z.object({ name: z.enum(['create_todo', 'create_reminder', 'search_history']), arguments: z.string() }),
 })
 const choice = z.object({
   finish_reason: z.enum(['stop', 'tool_calls']),
@@ -97,18 +100,24 @@ const State = Annotation.Root({
   messages: Annotation<Message[]>(),
   calls: Annotation<ModelCall[]>(),
   outcomes: Annotation<Partial<Record<ToolCall['name'], ToolResult>>>(),
+  passages: Annotation<Passage[] | null>(),
   result: Annotation<AgentResult | null>(),
 })
 
 export function createAgent({ apiKey, model }: { apiKey: string; model: string }): RunAgent {
   return async (input, execute, signal) => {
     if (!apiKey || !model) throw new NotaError('UNAVAILABLE', '尚未配置 DeepSeek，请先仅保存原文。')
+    const ask = input.mode === 'ask'
     const timeout = AbortSignal.timeout(45_000)
     const abort = signal ? AbortSignal.any([signal, timeout]) : timeout
     // Per-run closure keeps credentials and the account-bound callback outside graph state.
     const graph = new StateGraph(State)
-      .addNode('decide', async ({ messages, outcomes }) => {
-        const available = tools.filter((t) => !(t.function.name in outcomes))
+      .addNode('decide', async ({ messages, outcomes, passages }) => {
+        if (ask && passages?.length === 0)
+          return { calls: [], result: answerHistory(input.text, passages, { matches: [] }) }
+        const available = ask
+          ? (passages ? [] : [historyTool])
+          : tools.filter((t) => !(t.function.name in outcomes))
         const response = await fetch(endpoint, {
           method: 'POST',
           signal: abort,
@@ -130,7 +139,7 @@ export function createAgent({ apiKey, model }: { apiKey: string; model: string }
           const calls = message.tool_calls ?? []
           if (
             !calls.length ||
-            calls.some((c) => c.function.name in outcomes) ||
+            calls.some((c) => !available.some(tool => tool.function.name === c.function.name)) ||
             new Set(calls.map((c) => c.id)).size !== calls.length ||
             new Set(calls.map((c) => c.function.name)).size !== calls.length
           ) {
@@ -143,7 +152,11 @@ export function createAgent({ apiKey, model }: { apiKey: string; model: string }
           .trim()
           .replace(/^```(?:json)?\s*/i, '')
           .replace(/\s*```$/, '')
-        const result = resultSchema.parse(JSON.parse(text))
+        if (ask) {
+          if (!passages) throw Error('Missing history lookup')
+          return { calls: [], result: answerHistory(input.text, passages, JSON.parse(text)) }
+        }
+        const result = noteOutput.parse(JSON.parse(text))
         if (outcomes.create_reminder?.ok) result.pendingReminder = null
         // Action receipts are rendered by the application, never by untrusted model prose.
         if (Object.values(outcomes).some((outcome) => !outcome.ok)) {
@@ -158,6 +171,13 @@ export function createAgent({ apiKey, model }: { apiKey: string; model: string }
         return { calls: [], result }
       })
       .addNode('tools', async ({ calls, outcomes, messages }) => {
+        if (ask) {
+          abort.throwIfAborted()
+          const passages = await lookup(input, calls[0].function.arguments)
+          const content = JSON.stringify(passages.map(({ text, date }, i) => ({ index: i + 1, date, text })))
+          const receipt: Message = { role: 'tool', tool_call_id: calls[0].id, content }
+          return { messages: [...messages, receipt], passages }
+        }
         const next = { ...outcomes }
         const history = [...messages]
         const parsed = calls.map((call) => decode(call, input))
@@ -196,6 +216,7 @@ export function createAgent({ apiKey, model }: { apiKey: string; model: string }
             { role: 'user', content: input.text },
           ],
           outcomes: {},
+          passages: null,
           calls: [],
           result: null,
         },
