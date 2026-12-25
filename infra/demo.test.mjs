@@ -45,7 +45,7 @@ test('reuses installed Auth, refuses to extract a corrupt download', async t => 
   const custom = process.env.NOTA_AUTH_DIR
   delete process.env.NOTA_AUTH_DIR
   t.after(() => { if (custom !== undefined) process.env.NOTA_AUTH_DIR = custom })
-  await assert.rejects(prepareAuth(dist, async () => new Response('corrupt')), /SHA-256/)
+  await assert.rejects(prepareAuth(dist, async () => Buffer.from('corrupt')), /SHA-256/)
   assert.equal(existsSync(dist), false)
   mkdirSync(join(dist, 'migrations'), { recursive: true })
   writeFileSync(join(dist, 'gotrue'), '')
