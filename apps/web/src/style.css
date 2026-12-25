@@ -223,3 +223,48 @@ dialog::backdrop { background: #10193644; backdrop-filter: blur(3px) }
   .intro h1 { margin-top: 30px; font-size: 48px }
   .art { width: 102%; margin-left: 2% }
 }
+
+/* The two modes share a composer but keep drafts independent. */
+.compose-top { flex-wrap: wrap }
+.modes { display: flex; align-items: center; gap: 3px; padding: 3px; background: #f4f4f2; border-radius: 11px }
+.modes button { color: #657082; font-size: 14px; font-weight: 550; padding: 7px 12px; border-radius: 8px }
+.modes button[aria-pressed=true] { color: var(--blue); background: white; box-shadow: 0 1px 4px #273b5620 }
+.modes svg { width: 16px; height: 16px }
+.dictate { padding: 0 12px; border-radius: 10px; font-size: 14px; font-weight: 550; color: #435578; background: #f4f6fc; margin-right: auto; min-height: 43px }
+.dictate:hover:not(:disabled) { background: var(--pale) }
+.dictate[aria-pressed=true], .listening { color: #ad3e19 }
+.dictate[aria-pressed=true] { background: #fff2e4 }
+.dictate[aria-pressed=true] svg { width: 13px; height: 13px; fill: currentColor }
+.composer-hints { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 14px; margin-top: 12px }
+.live-run { color: var(--blue); font-size: 13px; margin-top: 14px; background: #f6f8ff; border-radius: 10px; padding: 11px 14px }
+.tool-steps { list-style: none; padding: 0; margin: 10px 0 0; display: flex; gap: 6px 16px; flex-wrap: wrap }
+.tool-steps li { color: #416e65; display: inline-flex; gap: 4px; align-items: center; font-size: 12px }
+.tool-steps li[data-state=running] { color: var(--blue) }
+.tool-steps li[data-state=rejected], .tool-steps li[data-state=failed] { color: #af4c23 }
+.tool-steps svg { width: 14px; height: 14px }
+.question { font-size: 16px; font-weight: 600 }
+.entry .question + .summary { margin-top: 4px }
+.source { width: 100%; display: block; word-break: break-word; white-space: pre-wrap; margin: 14px 0 0; background: #f7f8fc; border-radius: 10px; text-align: left; padding: 12px 15px; font-size: 14px; color: #45516c }
+.source:hover:not(:disabled) { background: var(--pale) }
+.source > span { display: flex; gap: 12px; align-items: center; color: var(--blue); font-weight: 600; margin-bottom: 5px; font-size: 12px }
+.source time { font-size: 12px; font-weight: 400 }
+.source svg { width: 15px; height: 15px; margin-left: auto }
+@media(max-width: 760px) {
+  .modes button { padding: 8px; gap: 4px; font-size: 13px }
+  .compose-top { gap: 8px }
+  .compose-top .quota { padding: 5px 7px; gap: 3px }
+  .compose-bottom { gap: 7px }
+  .compose-bottom button { padding: 0 10px; gap: 5px }
+  .examples button { min-height: 32px }
+  .composer-hints { gap: 2px }
+  .composer-hints small { font-size: 12px }
+}
+@media(max-width: 399px) {
+  .modes svg, .quota svg { display: none }
+  .compose-bottom button { padding: 0 7px; font-size: 13px }
+}
+@media(max-width: 350px) {
+  .compose-bottom .primary svg { display: none }
+  .examples button { padding: 4px 5px }
+  .search input { width: 82px }
+}
