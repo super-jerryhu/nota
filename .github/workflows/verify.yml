@@ -1,0 +1,53 @@
+name: Nota verification
+
+on:
+  workflow_dispatch:
+    inputs:
+      live:
+        description: 'Run local test database and real DeepSeek examples (uses model credits)'
+        type: boolean
+        default: false
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: '26'
+          package-manager-cache: false
+      - run: npm install -g pnpm@12.21.0
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm test
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3
+        if: inputs.live
+        with:
+          version: 2.111.0
+      - if: inputs.live
+        id: stack
+        run: pnpm local:start test
+      - if: inputs.live
+        run: pnpm verify
+      - name: Run synthetic cases against DeepSeek
+        if: inputs.live
+        env:
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          DEEPSEEK_MODEL: ${{ vars.DEEPSEEK_MODEL || 'deepseek-flash' }}
+        run: |
+          if [[ -z "$DEEPSEEK_API_KEY" ]]; then
+            echo '::error::Set the DEEPSEEK_API_KEY Actions secret before running live verification.'
+            exit 1
+          fi
+          pnpm verify:live
+      - if: always() && steps.stack.outcome == 'success'
+        run: pnpm local:stop test
