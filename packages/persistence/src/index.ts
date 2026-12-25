@@ -1,6 +1,6 @@
 import { Pool, type PoolClient } from 'pg'
 import {
-  NotaError, instantSchema, resultSchema, submitSchema, toolSchema,
+  NotaError, historyQuerySchema, instantSchema, resultSchema, submitSchema, toolSchema,
   type Store, type Action, type Note, type Quota, type Snapshot,
 } from '@nota/contracts'
 
@@ -33,7 +33,8 @@ async function actions({db, user}: Tx, requestId?: string): Promise<Action[]> {
 
 async function notes({db, user}: Tx, items: Action[], requestId?: string): Promise<Note[]> {
   const result = await db.query(
-    `select r.request_id as "requestId", r.mode, n.body as text, n.time_zone as "timeZone",
+    `select r.request_id as "requestId", case when n.is_question then 'ask' else r.mode end as mode,
+            n.sources, n.progress, n.body as text, n.time_zone as "timeZone",
             r.created_at, r.status, n.summary, n.suggestions,
             n.pending_reminder as "pendingReminder", r.error_message as error
      from nota.runs r join nota.notes n using (user_id,request_id)
@@ -154,7 +155,7 @@ export function createStore(databaseUrl: string, options: {
         if (mode !== note.mode || text !== note.text || timeZone !== note.timeZone) throw conflict()
         return {...existing, shouldRun: false}
       }
-      const ai = mode === 'ai'
+      const ai = mode !== 'save'
       if (ai) {
         const reservation = await db.query(
           `insert into nota.daily_usage (user_id,business_day,reserved) values ($1,$2,1)
@@ -167,17 +168,52 @@ export function createStore(databaseUrl: string, options: {
       await db.query(
         `insert into nota.runs (user_id,request_id,mode,created_at,deadline,business_day,status,charge)
          values ($1,$2,$3,$4,$5,$6,$7,$8)`,
-        [user, id, mode, now, new Date(now.getTime() + timeout), day,
+        [user, id, ai ? 'ai' : 'save', now, new Date(now.getTime() + timeout), day,
           ai ? 'processing' : 'completed', ai ? 'reserved' : 'free'])
       await db.query(
-        'insert into nota.notes (user_id,request_id,body,time_zone) values ($1,$2,$3,$4)',
-        [user, id, text, timeZone])
+        'insert into nota.notes (user_id,request_id,body,time_zone,is_question) values ($1,$2,$3,$4,$5)',
+        [user, id, text, timeZone, mode === 'ask'])
       return {...await snapshot(tx, id), shouldRun: ai}
+    }),
+
+    search: (user, id, raw) => transaction(user, async tx => {
+      const {note} = await snapshot(tx, id)
+      if (note.mode !== 'ask' || note.status !== 'processing') throw conflict()
+      const {keywords, period} = historyQuerySchema.parse(raw)
+      // Calendar dates are evaluated in the asker's zone, independently of quota days.
+      // Literal substring matches avoid interpreting user text as SQL patterns.
+      const hits = await tx.db.query(
+        `with dates as (
+           select ($2::timestamptz at time zone $3)::date as today
+         )
+         select r.request_id as "requestId", r.created_at,
+                substr(n.body, greatest(1, m.first_hit - 130), 460) as excerpt
+         from nota.runs r join nota.notes n using (user_id,request_id)
+         cross join dates
+         cross join lateral (
+           select count(*) as score, min(strpos(lower(n.body), lower(k))) as first_hit
+           from unnest($4::text[]) as k where strpos(lower(n.body), lower(k)) > 0
+         ) m
+         where r.user_id=$1 and r.created_at < $2::timestamptz and not n.is_question
+           and m.score > 0 and case $5::text
+             when 'all' then true
+             when 'today' then (r.created_at at time zone $3)::date = today
+             when 'yesterday' then (r.created_at at time zone $3)::date = today - 1
+             when 'last_7_days' then (r.created_at at time zone $3)::date >= today - 6
+             when 'this_month' then date_trunc('month',r.created_at at time zone $3) = date_trunc('month',today::timestamp)
+             when 'last_month' then date_trunc('month',r.created_at at time zone $3) = date_trunc('month',today::timestamp) - interval '1 month'
+             else false end
+         order by m.score desc, r.created_at desc, r.request_id limit 5`,
+        [user, note.createdAt, note.timeZone, [...new Set(keywords)], period])
+      return hits.rows.map(({requestId, created_at, excerpt}) => ({
+        requestId, createdAt: created_at.toISOString(), excerpt: excerpt.slice(0,500).replace(/[\uD800-\uDBFF]$/, ''),
+      }))
     }),
 
     execute: (user, id, raw) => transaction(user, async tx => {
       const call = toolSchema.parse(raw)
       const {note} = await snapshot(tx, id)
+      if (note.mode === 'ask') throw conflict()
       const kind = call.name === 'create_todo' ? 'todo' : 'reminder'
       const existing = note.actions.find(a => a.kind === kind)
       if (existing) return existing
@@ -188,24 +224,26 @@ export function createStore(databaseUrl: string, options: {
       return action
     }),
 
-    complete: (user, id, raw) => transaction(user, async tx => {
+    complete: (user, id, raw, progress = []) => transaction(user, async tx => {
       const current = await snapshot(tx, id)
       if (current.note.status !== 'processing') return current
       const result = resultSchema.parse(raw)
-      const pending = current.note.actions.some(a => a.kind === 'reminder') ? null : result.pendingReminder
+      const pending = current.note.mode === 'ask' || current.note.actions.some(a => a.kind === 'reminder') ? null : result.pendingReminder
       await settle(tx, id, 'used')
       await tx.db.query(
-        `update nota.notes set summary=$3,suggestions=$4,pending_reminder=$5
-         where user_id=$1 and request_id=$2`, [user, id, result.summary, result.suggestions, pending])
+        `update nota.notes set summary=$3,suggestions=$4,pending_reminder=$5, sources=$6,progress=$7
+         where user_id=$1 and request_id=$2`, [user, id, result.summary, result.suggestions, pending, JSON.stringify(result.sources ?? []), JSON.stringify(progress)])
       await tx.db.query(
         "update nota.runs set status='completed' where user_id=$1 and request_id=$2", [user, id])
       return snapshot(tx, id)
     }),
 
-    fail: (user, id, message) => transaction(user, async tx => {
+    fail: (user, id, message, progress = []) => transaction(user, async tx => {
       const current = await snapshot(tx, id)
       if (current.note.status !== 'processing') return current
       await settle(tx, id, 'released')
+      await tx.db.query('update nota.notes set progress=$3 where user_id=$1 and request_id=$2',
+        [user, id, JSON.stringify(progress)])
       await tx.db.query(
         `update nota.runs set status=case when charge='used' then 'partial' else 'failed' end,
          error_message=$3 where user_id=$1 and request_id=$2`, [user, id, message])
