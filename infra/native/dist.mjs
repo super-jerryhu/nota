@@ -12,10 +12,10 @@ function downloadAuth(url, archive) {
   for (const endpoint of [asset, url]) {
     try {
       execFileSync('/usr/bin/curl', [
-        '-q', '--fail', '--silent', '--show-error', '--location', '--proto', '=https',
-        '--connect-timeout', '12', '--max-time', '600', '--speed-limit', '1024', '--speed-time', '45',
+        '-q', '--fail', ...(process.stderr.isTTY ? ['--progress-bar'] : ['--silent', '--show-error']), '--location', '--proto', '=https',
+        '--connect-timeout', '25', '--max-time', '1800', '--speed-limit', '1024', '--speed-time', '45',
         '--header', 'Accept: application/octet-stream', '--max-filesize', '67108864', '--output', archive, endpoint,
-      ])
+      ], { stdio: ['ignore', 'ignore', 'inherit'] })
       return readFileSync(archive)
     } catch {
       if (endpoint === url) throw Error('Auth 下载失败，请按 infra/native/README.md 手动安装。')
