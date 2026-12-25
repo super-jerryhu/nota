@@ -2,6 +2,35 @@
 
 **本地项目与 GitHub 私有仓库已初始化，产品功能尚未开始实施。** 先评审[范围](proposal.md)和[待定决策](design.md#open-questions)。本清单不授权创建远程资源或发布。每项完成后把可复查的测试、报告或演示路径附在对应项下，再标记完成。P1 若纳入交付，在最终录屏之前完成。
 
+## 并行执行方式
+
+编号用于追踪验收，不限定开发顺序。按照[并行计划](../../../docs/parallel/README.md)分派，具体依赖、可写目录与独立验收见[工作包清单](../../../docs/parallel/plan.json)。主控负责跨包联调与勾选。以下按任务列出参与方，P1 仅在选中时纳入。
+
+| 任务 | 参与工作包 |
+|---|---|
+| 1.1 | BASE、WIRE、CHECK |
+| 1.2 | CASES、DB、API、WEB、CHECK |
+| 1.3 | SPEC、MODEL、TOOLS、LIVE、ACCEPT |
+| 1.4 | DB、CHECK |
+| 1.5 | DB、JOBS、CHECK |
+| 2.1 | MODEL、LIVE、ACCEPT |
+| 2.2 | API、TOOLS、CHECK、ACCEPT |
+| 2.3 | SPEC、API、MODEL、TOOLS、JOBS、CHECK、ACCEPT |
+| 2.4 | DB、TOOLS、JOBS、QA、WIRE、CHECK、ACCEPT |
+| 2.5 | DB、TOOLS、JOBS、WIRE、CHECK、ACCEPT |
+| 2.6 | CASES、DB、MODEL、TOOLS、WIRE、CHECK、ACCEPT |
+| 3.1 | WEB、CHECK、ACCEPT |
+| 3.2 | WEB、QA、ACCEPT |
+| 3.3 | API、WEB、QA、CHECK、ACCEPT |
+| 3.4 | CASES、QA、CHECK、ACCEPT |
+| 4.1 | SHIP |
+| 4.2 | SHIP |
+| 4.3 | SHIP |
+| 5.1 | TRACE、ACCEPT |
+| 5.2 | EVAL、ACCEPT |
+| 5.3 | MAP、ACCEPT |
+| 5.4 | VOICE、ACCEPT |
+
 ## 1. 先验证账号、额度和模型协议
 
 - [ ] 1.1 D01 确定交付范围后准备 Web、Node.js、独立 PostgreSQL 和配置示例，验证空目录启动和缺 Key 提示。

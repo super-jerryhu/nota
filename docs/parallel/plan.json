@@ -1,0 +1,227 @@
+{
+  "change": "nota-mvp",
+  "gates": {
+    "quota": "已确定业务日、计次、等待期限与释放规则",
+    "policy": "已确定个人动作授权与确认规则",
+    "deepseek": "真实模型已在服务端配置且允许联调",
+    "scope": "交付范围已确定，主控已完成已选模块接线，集成提交已固定",
+    "asr": "语音已接入真实转写服务并可在目标浏览器实测"
+  },
+  "optionalJoin": {
+    "id": "ACCEPT",
+    "requiresIfSelected": {
+      "VOICE": ["asr"]
+    }
+  },
+  "packages": [
+    {
+      "id": "BASE",
+      "name": "工程底座",
+      "priority": "P0",
+      "after": [],
+      "requires": [],
+      "write": ["package.json", "pnpm-workspace.yaml", "pnpm-lock.yaml", "tsconfig.base.json", "compose.yaml", ".env.example", ".gitignore", ".github/workflows/", "infra/"],
+      "tasks": ["1.1"],
+      "goal": "创建独立可用的 pnpm 工作区、开发和测试 PostgreSQL、构建与检查入口。先约定包名、依赖和脚本，再由主控统一生成合并后的锁文件。",
+      "verify": "空目录安装成功，两个库隔离，缺少模型配置时仍可运行离线检查。无需等待业务包。"
+    },
+    {
+      "id": "SPEC",
+      "name": "共享契约",
+      "priority": "P0",
+      "after": [],
+      "requires": [],
+      "write": ["packages/contracts/"],
+      "tasks": ["1.3", "2.3"],
+      "goal": "根据规格固化 HTTP、领域接口、工具输入输出、运行状态、错误码、时钟和脱敏事件。提供成功与失败的 JSON 样本及校验。",
+      "verify": "首轮可独立审查 JSON 与字段表。合入 BASE 后在根环境验证样本、类型和版本。契约包不依赖实现。"
+    },
+    {
+      "id": "CASES",
+      "name": "验收样本",
+      "priority": "P0",
+      "after": [],
+      "requires": [],
+      "write": ["fixtures/acceptance/"],
+      "tasks": ["1.2", "2.6", "3.4"],
+      "goal": "从用户视角写合成输入、初始账号数据、固定时钟、应发生及禁止的结果。覆盖合同、转述、歧义、同名改价、重放和跨日。",
+      "verify": "每例有唯一编号、需求编号和预期记录数量，独立于 HTTP 字段。负例不能由实现生成预期结果。"
+    },
+    {
+      "id": "DB",
+      "name": "存储、队列与额度",
+      "priority": "P0",
+      "after": ["BASE", "SPEC"],
+      "requires": ["quota"],
+      "write": ["packages/persistence/"],
+      "tasks": ["1.2", "1.4", "1.5", "2.4", "2.5", "2.6"],
+      "goal": "独占所有表、迁移、查询与事务。实现账号归属、去重预占、租约、草稿版本、动作写入与结算、历史检索、通知去重及图状态存储适配。",
+      "verify": "本地真实 PostgreSQL 加可控时钟，多连接验证 100 个独立请求放行 10 个、同 ID 只执行一次、跨日释放及旧租约拒写。"
+    },
+    {
+      "id": "API",
+      "name": "身份与 HTTP",
+      "priority": "P0",
+      "after": ["BASE", "SPEC"],
+      "requires": [],
+      "write": ["apps/api/"],
+      "tasks": ["1.2", "2.2", "2.3", "3.3"],
+      "goal": "实现会话、仅保存、提交、状态与结果查询、追问回复、确认、取消和恢复路由。注入存储接口，本包不写 SQL、不直接调用模型。",
+      "verify": "内存存储替身和路由测试覆盖双账号、空白、冲突、限额、过期确认及越权，错误与契约一致。"
+    },
+    {
+      "id": "MODEL",
+      "name": "模型与图编排",
+      "priority": "P0",
+      "after": ["BASE", "SPEC"],
+      "requires": [],
+      "write": ["packages/agent/"],
+      "tasks": ["1.3", "2.1", "2.3", "2.6"],
+      "goal": "实现 DeepSeek 适配、LangGraph 决策循环、暂停恢复、引用及预算限制。工具通过注入接口调用，检查点使用约定端口。",
+      "verify": "脚本化模型响应与工具替身验证零、单、多工具、信息不足先追问、循环终止。缺 Key 不阻碍本包。"
+    },
+    {
+      "id": "TOOLS",
+      "name": "工具与授权",
+      "priority": "P0",
+      "after": ["BASE", "SPEC"],
+      "requires": ["policy"],
+      "write": ["packages/tools/"],
+      "tasks": ["1.3", "2.2", "2.3", "2.4", "2.5", "2.6"],
+      "goal": "实现三种工具、参数校验、受信任身份绑定、显式意图与确认版本检查、时间解析及引用筛选。通过存储端口提交动作。",
+      "verify": "注入固定时钟与内存端口。验证转述、禁止指令、歧义、过期时间、来源归属和重复动作均按规格处理。"
+    },
+    {
+      "id": "JOBS",
+      "name": "后台调度与提醒",
+      "priority": "P0",
+      "after": ["BASE", "SPEC"],
+      "requires": ["quota"],
+      "write": ["apps/worker/"],
+      "tasks": ["1.5", "2.3", "2.4", "2.5"],
+      "goal": "实现任务租约、续租、接管、退避、等待释放、过期清理及到期提醒扫描。按注入接口驱动图和存储。",
+      "verify": "用假时钟、假图、内存任务模拟崩溃、超时与迟到结果。验证恢复沿用原动作、等待不占进程、提醒只触发一次。"
+    },
+    {
+      "id": "WEB",
+      "name": "网页体验",
+      "priority": "P0",
+      "after": ["BASE", "SPEC"],
+      "requires": [],
+      "write": ["apps/web/"],
+      "tasks": ["1.2", "3.1", "3.2", "3.3"],
+      "goal": "基于契约样本开发输入、便签、待办、提醒、历史引用、额度和追问恢复。重试复用请求 ID，使用可替换的 HTTP 客户端。",
+      "verify": "使用模拟 HTTP 在桌面和移动视口验证合同案例、仅记录、429、离线返回、部分成功和旧确认失效。界面区分建议与执行结果。"
+    },
+    {
+      "id": "QA",
+      "name": "独立验收工具",
+      "priority": "P0",
+      "after": ["BASE", "SPEC", "CASES"],
+      "requires": [],
+      "write": ["tests/acceptance/"],
+      "tasks": ["2.4", "3.2", "3.3", "3.4"],
+      "goal": "用样本编写黑盒浏览器、HTTP 并发与故障恢复测试。约定测试进程控制与只读计数探针，断言来自规格，不修改业务实现。",
+      "verify": "用固定响应验证测试器能识别重复写入及错误计数，列出真库和浏览器复跑命令。真实系统结果交给 CHECK。"
+    },
+    {
+      "id": "WIRE",
+      "name": "后端装配",
+      "priority": "P0",
+      "after": ["API", "MODEL", "TOOLS", "JOBS", "DB"],
+      "requires": [],
+      "write": ["apps/runtime/"],
+      "tasks": ["1.1", "2.4", "2.5", "2.6"],
+      "goal": "把会话、存储、工具、图与调度器注入 API 和 Worker 入口。提供仅测试环境启用的模型替身与暂停点，生产模式禁用。",
+      "verify": "用真实数据库和替身模型跑通提交、查询、重启恢复与通知。故障控制不得通过公开业务端点暴露。无需等待网页。"
+    },
+    {
+      "id": "LIVE",
+      "name": "真实模型协议验证",
+      "priority": "P0",
+      "after": ["MODEL"],
+      "requires": ["deepseek"],
+      "write": ["tests/live/"],
+      "tasks": ["1.3", "2.1"],
+      "goal": "在已配置服务端 Key 的独立环境验证 DeepSeek 工具往返、错误处理与调用预算。只使用合成数据和隔离工具，记录脱敏结果。",
+      "verify": "记录实际模型、工具名、调用轮次与返回类型。没有 Key 时标记阻塞，不伪造通过。真实持久化联调留给 ACCEPT。"
+    },
+    {
+      "id": "CHECK",
+      "name": "离线综合验收",
+      "priority": "P0",
+      "after": ["WIRE", "WEB", "QA"],
+      "requires": [],
+      "write": ["reports/offline/"],
+      "tasks": ["1.1", "1.2", "1.4", "1.5", "2.2", "2.3", "2.4", "2.5", "2.6", "3.1", "3.3", "3.4"],
+      "goal": "在统一提交上启动真实 Web、API、Worker 和独立 PostgreSQL，只替换模型。运行并发、跨日、双账号、进程中断、恢复、提醒与浏览器测试。",
+      "verify": "输出环境、命令、结果、动作及结算记录。确认同 ID 重放一次、10/100 放行、任务接管后无重复动作。失败返还原包。"
+    },
+    {
+      "id": "TRACE",
+      "name": "执行过程可视化",
+      "priority": "P1",
+      "after": ["BASE", "SPEC"],
+      "requires": [],
+      "write": ["packages/timeline/"],
+      "tasks": ["5.1"],
+      "goal": "实现可注入的事件流接口和独立时间线组件。使用事件样本验证去重、重连与参数脱敏，禁止展示模型内部推理。",
+      "verify": "组件和服务适配器可独立测试，交付接线说明。主控串行接入后用真实断线恢复复验。"
+    },
+    {
+      "id": "VOICE",
+      "name": "语音录入与校对",
+      "priority": "P1",
+      "after": ["BASE", "SPEC"],
+      "requires": [],
+      "write": ["packages/voice/"],
+      "tasks": ["5.4"],
+      "goal": "独立封装录音、转写服务端适配和校对组件。只将用户确认后的文字交给现有入口。",
+      "verify": "替身验证拒权、清理、频率和时长限制。启用需真实转写权限和浏览器实测，失败仍能文字输入。"
+    },
+    {
+      "id": "EVAL",
+      "name": "模型评测",
+      "priority": "P1",
+      "after": ["BASE", "SPEC", "CASES"],
+      "requires": [],
+      "write": ["evals/"],
+      "tasks": ["5.2"],
+      "goal": "依据 5.2 分类建立 30 条独立评估样本和评分器。区分调试样本与留出集，检查实际动作、引用和禁止行为。",
+      "verify": "可离线校验评分逻辑。最终对选定真实模型跑分并记录分子、分母和失败样例，不把替身得分当成实测。"
+    },
+    {
+      "id": "MAP",
+      "name": "三端图复核",
+      "priority": "P1",
+      "after": ["CHECK"],
+      "requires": [],
+      "write": ["docs/product-flow.md"],
+      "tasks": ["5.3"],
+      "goal": "按交付版本修订三端关系图，明确实装、规划、硬件离线与手机联网边界。",
+      "verify": "交付前对照实际启用模块复核，未实现路径明确标注。"
+    },
+    {
+      "id": "ACCEPT",
+      "name": "真实端到端验收",
+      "priority": "P0",
+      "after": ["CHECK", "LIVE"],
+      "requires": ["deepseek", "scope"],
+      "write": ["reports/acceptance/"],
+      "tasks": ["1.3", "2.1", "2.2", "2.3", "2.4", "2.5", "2.6", "3.1", "3.2", "3.3", "3.4", "5.1", "5.2", "5.3", "5.4"],
+      "goal": "在合并后的同一版本跑真实模型、浏览器、API、Worker 与数据库。复核启用的加分项，记录未实现项。模型测试和并发证明分开。",
+      "verify": "合同案例两个工具真实落库、刷新后 ID 不变且只扣一次，转述不执行，追问能恢复。附最终版本的离线回归和已选加分项证据。"
+    },
+    {
+      "id": "SHIP",
+      "name": "交付与录屏",
+      "priority": "P0",
+      "after": ["ACCEPT"],
+      "requires": [],
+      "write": ["README.md", "docs/verification.md", "delivery/"],
+      "tasks": ["4.1", "4.2", "4.3"],
+      "goal": "从空目录复现启动，完善 README 和验证记录，检查配置、历史及录屏隐私，录制实际演示并核对评审访问方式。",
+      "verify": "架构与取舍不超过 300 字，视频不超过 180 秒。交付物清单关联实际通过的提交和证据，未验证能力如实标注。"
+    }
+  ]
+}

@@ -2,7 +2,7 @@
 
 把一段话整理成便签。用户明确交代的事，Nota 可以创建待办、设置站内提醒，也能回查过去说过的话。
 
-> **项目状态 · 规格评审**　仓库已初始化，当前交付为 Markdown 和 OpenSpec 规范。Web、后端、模型联调与实测报告尚未完成，暂无应用启动命令。浏览规范无需 API Key。
+> **项目状态 · 规格评审**　仓库已初始化，当前交付为 Markdown、OpenSpec 规范和只读任务规划工具。Web、后端、模型联调与实测报告尚未完成，暂无应用启动命令。浏览规范无需 API Key。
 
 ## 第一次使用要解决什么问题
 
@@ -21,6 +21,7 @@
 
 | 我想了解 | 入口 |
 |---|---|
+| 多 Agent 如何并行、哪些任务可先做 | [工作包与派发指南](docs/parallel/README.md) · [接口交接](docs/parallel/contracts.md) |
 | 本期目标、必交项、加分项、需求与任务对应关系 | [项目提案](openspec/changes/nota-mvp/proposal.md) |
 | 输入与展示、草稿、转写 | [C01–C03](openspec/changes/nota-mvp/specs/capture/spec.md) |
 | 何时调用工具、追问、拒绝或恢复 | [A01–A07](openspec/changes/nota-mvp/specs/agent-actions/spec.md) |
