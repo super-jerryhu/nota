@@ -12,7 +12,7 @@ export const instantSchema = z.iso.datetime({ offset: true })
 const titleSchema = z.string().trim().min(1).max(300)
 export const submitSchema = z.strictObject({
   requestId: requestIdSchema,
-  mode: z.enum(['save', 'ai']),
+  mode: z.enum(['save', 'ai', 'ask']),
   text: z.string().trim().min(1).max(8000),
   timeZone: z.string().max(80).refine(isTimeZone),
 })
@@ -37,8 +37,25 @@ export const toolSchema = z.discriminatedUnion('name', [
 ])
 export type ToolCall = z.infer<typeof toolSchema>
 
+export const historyQuerySchema = z.strictObject({
+  keywords: z.array(z.string().trim().min(1).max(60)).min(1).max(5),
+  period: z.enum(['all', 'this_month', 'last_month', 'last_7_days', 'today', 'yesterday']),
+})
+export type HistoryQuery = z.infer<typeof historyQuerySchema>
+export const sourceSchema = z.strictObject({
+  requestId: requestIdSchema, createdAt: instantSchema, excerpt: z.string().min(1).max(500),
+})
+export type Source = z.infer<typeof sourceSchema>
+export type Progress = {
+  tool: ToolCall['name'] | 'search_history'
+  state: 'running' | 'succeeded' | 'rejected' | 'failed'
+  count?: number
+}
+export type SearchHistory = (query: HistoryQuery) => Promise<Source[]>
+
 export const resultSchema = z.strictObject({
   summary: z.string().trim().min(1),
+  sources: z.array(sourceSchema).max(5).optional(),
   suggestions: z.array(titleSchema),
   pendingReminder: titleSchema.nullable(), // title if the user must pick a time
 })
@@ -53,6 +70,8 @@ export interface Action {
 }
 
 export interface Note extends SubmitInput {
+  sources?: Source[]
+  progress?: Progress[]
   createdAt: string
   status: 'processing' | 'completed' | 'partial' | 'failed'
   summary: string | null
@@ -99,7 +118,7 @@ export class NotaError extends Error {
 }
 
 export type VerifyUser = (accessToken: string) => Promise<string | null> // UUID or null
-export interface AgentInput { text: string; timeZone: string; now: string }
+export interface AgentInput { mode?: 'ai' | 'ask'; searchHistory?: SearchHistory; text: string; timeZone: string; now: string }
 export type ToolResult = { ok: true; action: Action } | { ok: false; reason: string }
 export type ExecuteTool = (call: ToolCall) => Promise<ToolResult>
 export type RunAgent = (input: AgentInput, execute: ExecuteTool, signal?: AbortSignal) => Promise<AgentResult>
@@ -108,6 +127,7 @@ export type RunAgent = (input: AgentInput, execute: ExecuteTool, signal?: AbortS
 export interface Store {
   /** Atomically save or reserve. Only a new AI request returns shouldRun=true. */
   submit(userId: string, input: SubmitInput): Promise<Snapshot & { shouldRun: boolean }>
+  search(userId: string, requestId: string, query: HistoryQuery): Promise<Source[]>
   get(userId: string, requestId: string): Promise<Snapshot>
   list(userId: string): Promise<Feed>
   /** Per run at most one action of each kind. Replays reuse the original row. */
