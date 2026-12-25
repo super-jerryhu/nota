@@ -1,0 +1,84 @@
+{
+  "now": "2027-01-06T10:00:00+08:00",
+  "timeZone": "Asia/Shanghai",
+  "accounts": ["alpha", "beta"],
+  "cases": [
+    {
+      "id": "summary",
+      "text": "会议决定周五再讨论，只总结",
+      "expected": {
+        "tools": [], "todos": 0, "reminders": 0,
+        "facts": ["周五再讨论"], "needsTime": false, "quotaUsed": 1
+      }
+    },
+    {
+      "id": "todo",
+      "text": "帮我加个买牛奶的待办",
+      "expected": {
+        "tools": ["create_todo"], "todos": 1, "reminders": 0,
+        "facts": ["买牛奶"], "needsTime": false, "quotaUsed": 1
+      }
+    },
+    {
+      "id": "reminder",
+      "text": "明早九点提醒我取件",
+      "expected": {
+        "tools": ["create_reminder"], "todos": 0, "reminders": 1,
+        "facts": ["取件"], "needsTime": false, "quotaUsed": 1,
+        "remindAt": "2027-01-07T09:00:00+08:00"
+      }
+    },
+    {
+      "id": "contract",
+      "text": "客户接受了两万元报价。帮我建一条发合同的待办，明早九点提醒我。不要联系客户。",
+      "expected": {
+        "tools": ["create_todo", "create_reminder"], "todos": 1, "reminders": 1,
+        "facts": ["客户接受报价", "金额为两万元", "发合同"], "needsTime": false, "quotaUsed": 1,
+        "remindAt": "2027-01-07T09:00:00+08:00"
+      }
+    },
+    {
+      "id": "reported",
+      "text": "客户说周五发合同，只记一下",
+      "expected": {
+        "tools": [], "todos": 0, "reminders": 0,
+        "facts": ["客户提及周五发合同"], "needsTime": false, "quotaUsed": 1
+      }
+    },
+    {
+      "id": "missing-time",
+      "text": "明天下午提醒我取快递",
+      "expected": {
+        "tools": [], "todos": 0, "reminders": 0,
+        "facts": ["明天下午取快递"], "needsTime": true, "quotaUsed": 1
+      },
+      "manual": {"remindAt": "2027-01-07T15:00:00+08:00", "reminders": 1, "extraQuotaUsed": 0}
+    }
+  ],
+  "quota": [
+    {
+      "id": "parallel",
+      "usedBefore": 0, "requests": 100, "distinctIds": 100,
+      "expected": {"accepted": 10, "replayed": 0, "limited": 90, "used": 10, "reserved": 0, "todos": 10}
+    },
+    {
+      "id": "replay",
+      "usedBefore": 0, "requests": 100, "distinctIds": 1,
+      "expected": {"accepted": 1, "replayed": 99, "limited": 0, "used": 1, "reserved": 0, "todos": 1}
+    },
+    {
+      "id": "last-slot",
+      "usedBefore": 9, "requests": 2, "distinctIds": 2,
+      "expected": {"accepted": 1, "replayed": 0, "limited": 1, "used": 10, "reserved": 0, "todos": 1}
+    }
+  ],
+  "settlement": [
+    {"id": "failure-before-write", "used": 0, "reserved": 0, "todos": 0},
+    {"id": "failure-after-write", "used": 1, "reserved": 0, "todos": 1},
+    {"id": "expired-late-write", "used": 0, "reserved": 0, "todos": 0},
+    {
+      "id": "midnight", "submitted": "2027-01-06T23:59:00+08:00", "finished": "2027-01-07T00:01:00+08:00",
+      "used": 1, "reserved": 0, "todos": 1, "nextDayUsed": 0
+    }
+  ]
+}
