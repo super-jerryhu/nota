@@ -1,0 +1,25 @@
+{
+  "submission": {
+    "requestId": "181b92fc-40fa-4574-a3c1-b9e436a408e3",
+    "mode": "ai",
+    "text": "明天下午提醒我取快递",
+    "timeZone": "Asia/Shanghai"
+  },
+  "result": {
+    "summary": "明天下午取快递，提醒时间待确认。",
+    "suggestions": [],
+    "pendingReminder": "取快递"
+  },
+  "confirmation": { "dueAt": "2026-12-26T15:00:00+08:00" },
+  "quotaError": {
+    "code": "QUOTA_EXCEEDED",
+    "message": "今天的 AI 整理次数已用完，仍可仅保存。",
+    "quota": {
+      "limit": 10,
+      "used": 9,
+      "reserved": 1,
+      "remaining": 0,
+      "resetAt": "2026-12-26T00:00:00+08:00"
+    }
+  }
+}
