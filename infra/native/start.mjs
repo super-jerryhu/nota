@@ -24,7 +24,7 @@ const root = fileURLToPath(new URL('../../', import.meta.url))
 const dir = join(root, '.local/native', mode)
 const envFile = join(root, '.local', mode + '.env')
 const dist = resolve(process.env.NOTA_AUTH_DIR)
-const env = { HOME: process.env.HOME, PATH: '/opt/homebrew/opt/postgresql@17/bin:' + process.env.PATH }
+const env = { LC_ALL: 'C', HOME: process.env.HOME, PATH: '/opt/homebrew/opt/postgresql@17/bin:' + process.env.PATH }
 const read = name => readFileSync(join(dir, name), 'utf8').trim()
 
 function run(bin, args, input) {
